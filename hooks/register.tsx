@@ -339,6 +339,9 @@ async function applyOutside($: EngineInterface, root: string, theme: DokiTheme):
     notes.push(`Warp skipped (${String(error).slice(0, 80)})`)
   }
 
+  // 3c. Orca: asks the doki-orca-sync dev plugin for the same theme. Skipped unless Orca and the plugin folder are there.
+  notes.push(...(await syncOrca($, theme)))
+
   // 4. The accent other mods draw with. Written only when ~/.claude/mods already exists, so a
   // person without local mods gets no extra folder.
   try {
@@ -353,6 +356,30 @@ async function applyOutside($: EngineInterface, root: string, theme: DokiTheme):
   // 5. The status line: a new `--theme` argument makes every open session run it again with the new accent.
   notes.push(...(await redrawStatusLine($, root, theme)))
   return notes
+}
+
+/** Orca's CLI and the doki-orca-sync plugin folder, overridable by ORCA_CLI and DOKI_ORCA_SYNC_DIR. */
+const ORCA_CLI = 'D:/Apps/Orca/resources/bin/orca.exe'
+const ORCA_WAIT_MS = 1000
+
+/**
+ * Asks Orca to switch its terminal to the same-named theme: `orca plugin dev request <folder> apply`. It does
+ * nothing when Orca or the plugin folder is missing, never throws, and waits one second at most for an answer.
+ */
+async function syncOrca($: EngineInterface, theme: DokiTheme): Promise<string[]> {
+  try {
+    if (theme.source === 'vscode') return []
+    const cli = ((await $.env.get('ORCA_CLI')) ?? ORCA_CLI).replace(/\\/g, '/')
+    const dir = ((await $.env.get('DOKI_ORCA_SYNC_DIR')) ?? `${await home($)}/Documents/GitHub/doki-orca-sync`).replace(/\\/g, '/')
+    if (!(await $.fs.exists(cli)) || !(await $.fs.exists(dir))) return []
+    const name = `${sourceLabel(theme)} ${theme.name}`
+    const ran = await $.process.run([cli, 'plugin', 'dev', 'request', dir, 'apply', '--data', JSON.stringify({ name }), '--timeout-ms', '900'], {
+      timeoutMs: ORCA_WAIT_MS,
+    })
+    return [ran.exitCode === 0 ? 'Orca terminal theme' : 'Orca not reached, skipped']
+  } catch (error) {
+    return [`Orca skipped (${String(error).slice(0, 80)})`]
+  }
 }
 
 /**

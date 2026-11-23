@@ -450,3 +450,42 @@ test('Down across group boundaries keeps row and header on one theme, with a red
   }
   await ui.unmount()
 })
+
+const ORCA_EXE = 'D:/Apps/Orca/resources/bin/orca.exe'
+const ORCA_DIR = `${HOME}/Documents/GitHub/doki-orca-sync`
+
+test('a pick asks Orca for the same-named theme through its CLI, with a one second limit', async ($, on) => {
+  const { files } = world(on)
+  files.set(ORCA_EXE, '')
+  files.set(`${ORCA_DIR}/orca-plugin.json`, '{}')
+  const calls: { argv: readonly string[]; timeoutMs?: number }[] = []
+  on('process.run', async (_$, e) => {
+    calls.push({ argv: e.argv, timeoutMs: e.init?.timeoutMs })
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
+  await $.session.start(START)
+  const done = await $.command.run({ ...RUN, args: 'nord' })
+  expect(done.text).toContain('Orca terminal theme')
+  expect(calls).toHaveLength(1)
+  expect(calls[0]!.argv.slice(0, 6)).toEqual([ORCA_EXE, 'plugin', 'dev', 'request', ORCA_DIR, 'apply'])
+  expect(JSON.parse(calls[0]!.argv[7]!)).toEqual({ name: 'termcn Nord' })
+  expect(calls[0]!.timeoutMs).toBeLessThanOrEqual(1000)
+})
+
+test('no Orca, or no plugin folder: nothing is run; a failing Orca never stops the pick', async ($, on) => {
+  const { files } = world(on)
+  let runs = 0
+  on('process.run', async () => {
+    runs++
+    throw new Error('Orca is not running')
+  })
+  await $.session.start(START)
+  const none = await $.command.run({ ...RUN, args: 'nord' })
+  expect(none.text).toContain('Theme: termcn Nord')
+  expect(runs).toBe(0)
+  files.set(ORCA_EXE, '')
+  files.set(`${ORCA_DIR}/orca-plugin.json`, '{}')
+  const failed = await $.command.run({ ...RUN, args: 'senko' })
+  expect(runs).toBe(1)
+  expect(failed.text).toContain('Theme: Doki Senko')
+})
