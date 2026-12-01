@@ -371,6 +371,46 @@ export function updateHerdrSettings(text: string | undefined, theme: DokiTheme):
   return JSON.stringify({ ...settings, theme: HERDR_THEME, appearance: theme.dark ? 'dark' : 'light', colors: toHerdrColors(theme) }, null, 2) + '\n'
 }
 
+/** Herdr terminal UI colors (config.toml [theme.custom]), from the same colors as the Windows Terminal scheme. */
+export function toHerdrTuiColors(theme: DokiTheme): Record<string, string> {
+  const k = toHerdrColors(theme)
+  return {
+    panel_bg: k.background!,
+    sidebar_bg: k.chrome!,
+    active_row_bg: k.raised!,
+    selection_bg: k.hover!,
+    surface0: k.raised!,
+    surface1: k.hover!,
+    surface_dim: k.canvas!,
+    overlay0: k.dim!,
+    overlay1: k.muted!,
+    text: k.foreground!,
+    subtext0: k.muted!,
+    accent: k.accent!,
+    mauve: k.ansi5!,
+    green: k.ansi2!,
+    yellow: k.ansi3!,
+    red: k.ansi1!,
+    blue: k.ansi4!,
+    teal: k.ansi6!,
+    peach: k.ansi9!,
+  }
+}
+
+/** Herdr terminal config.toml: the [theme] and [theme.custom] tables are set from the theme; every other line stays. */
+export function updateHerdrTuiConfig(text: string | undefined, theme: DokiTheme): string {
+  const kept: string[] = []
+  let skipping = false
+  for (const line of (text ?? '').split(/\r?\n/)) {
+    const header = /^\s*\[([^\]]+)\]\s*$/.exec(line)
+    if (header) skipping = header[1]!.trim() === 'theme' || header[1]!.trim().startsWith('theme.')
+    if (!skipping) kept.push(line)
+  }
+  const body = kept.join('\n').replace(/\s*$/, '')
+  const custom = Object.entries(toHerdrTuiColors(theme)).map(([key, value]) => `${key} = "${value}"`)
+  return `${body}${body ? '\n\n' : ''}[theme]\nname = "terminal"\n\n[theme.custom]\n${custom.join('\n')}\n`
+}
+
 export function toAccent(theme: DokiTheme): Accent {
   const c = theme.colors
   const ink = (hex: string, min = ROLE_CONTRAST) => inkFor(theme, hex, min)

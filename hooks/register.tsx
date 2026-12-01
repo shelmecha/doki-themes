@@ -24,6 +24,7 @@ import {
   toWtScheme,
   updateClaudeSettings,
   updateHerdrSettings,
+  updateHerdrTuiConfig,
   updateStatusLineTheme,
   updateWtSettings,
   nextWarpFile,
@@ -193,6 +194,7 @@ const BACKUP_SECTIONS = {
   wtSettings: 'settings/windows-terminal',
   warpTheme: 'settings/warp',
   herdrSettings: 'settings/herdr',
+  herdrTuiConfig: 'settings/herdr-terminal',
   theme: 'themes',
 } as const
 type BackupSection = keyof typeof BACKUP_SECTIONS
@@ -357,6 +359,21 @@ async function applyOutside($: EngineInterface, root: string, theme: DokiTheme):
     }
   } catch (error) {
     notes.push(`Herdr skipped (${String(error).slice(0, 80)})`)
+  }
+
+  // 3e. Herdr terminal (herdr.exe): written only when %APPDATA%/herdr is there. Its config.toml [theme] tables are set;
+  // the running server reads them on its next config reload.
+  try {
+    const dir = `${appData}/herdr`
+    if (appData && (await $.fs.exists(dir))) {
+      const path = `${dir}/config.toml`
+      const toml = await readOr($, path)
+      if (toml !== undefined) await backup($, root, 'herdrTuiConfig', 'config.toml', toml)
+      await $.fs.write(path, updateHerdrTuiConfig(toml, theme))
+      notes.push('Herdr terminal theme')
+    }
+  } catch (error) {
+    notes.push(`Herdr terminal skipped (${String(error).slice(0, 80)})`)
   }
 
   // 3c. Orca: asks the doki-orca-sync dev plugin for the same theme. Skipped unless Orca and the plugin folder are there.

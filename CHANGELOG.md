@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.12 (2026-12-02)
+
+- Herdr terminal support (`herdr.exe`, not the Herdr app). When `%APPDATA%\herdr` exists, each pick sets the `[theme]` (`name = "terminal"`) and `[theme.custom]` tables in `config.toml` from the theme's colors; every other line stays. config.toml is backed up to `backups\settings\herdr-terminal\` first. Tested for all 137 themes (valid colors, text readable on the panel, sidebar and active row, a second write changes nothing). Solarized and Solarized Light have the lowest text contrast (3.6 to 4.1), which is their own palette.
+
 ## 0.2.11 (2026-12-02)
 
 - Herdr app support. When the Herdr app is installed (`%USERPROFILE%\.config\herdr-app` exists), each pick writes `themes\doki-theme-picker.json` and sets `theme`, `appearance` and `colors` in its `settings.json`. The colors cover the whole window (panels, sidebars, borders, terminals), also when a pick in Herdr's own theme menu overrides the theme name. settings.json is backed up to `backups\settings\herdr\` first. Tested (123 pass); the Herdr window recolor was checked in a window capture, and all 137 themes were checked against the Doki extension and the termcn registry.

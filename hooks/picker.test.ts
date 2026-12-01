@@ -513,3 +513,28 @@ test('a pick recolors Herdr: theme file and settings.json colors, settings backe
   expect(copies.length).toBe(1)
   expect(files.get(copies[0]!)).toBe(old)
 })
+
+test('a pick recolors the Herdr terminal: config.toml theme tables set, other lines kept, config backed up; no folder, nothing written', async ($, on) => {
+  const { files } = world(on, { APPDATA: 'C:/roaming' })
+  const dir = 'C:/roaming/herdr'
+  await $.session.start(START)
+  const none = await $.command.run({ ...RUN, args: 'nord' })
+  expect(none.text).not.toContain('Herdr terminal')
+
+  const old = 'onboarding = false\n\n[theme]\nname = "catppuccin"\n\n[theme.custom]\naccent = "#000000"\n\n[ui.toast]\ndelivery = "system"\n'
+  files.set(`${dir}/config.toml`, old)
+  const done = await $.command.run({ ...RUN, args: 'nakano nino' })
+  expect(done.text).toContain('Herdr terminal theme')
+  const toml = files.get(`${dir}/config.toml`)!
+  const bg = findTheme('nakano-nino')!.colors.bg.toLowerCase()
+  expect(toml).toContain('onboarding = false')
+  expect(toml).toContain('[ui.toast]\ndelivery = "system"')
+  expect(toml).toContain('name = "terminal"')
+  expect(toml).toContain(`panel_bg = "${bg}"`)
+  expect(toml).not.toContain('catppuccin')
+  expect(toml).not.toContain('#000000')
+  expect(toml.match(/\[theme\]/g)?.length).toBe(1)
+  const copies = [...files.keys()].filter(k => k.startsWith(norm(`${HOME}/.claude/backups/settings/herdr-terminal/config.toml.`)))
+  expect(copies.length).toBe(1)
+  expect(files.get(copies[0]!)).toBe(old)
+})

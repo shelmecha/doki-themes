@@ -11,6 +11,8 @@ import {
   TEXT_CONTRAST,
   THEMES as ALL_THEMES,
   contrast,
+  toHerdrTuiColors,
+  updateHerdrTuiConfig,
   findTheme,
   lightness,
   matchStyle,
@@ -453,4 +455,18 @@ test('Herdr gets every UI color, the 16 terminal colors and the matching appeara
   const nord = toHerdrColors(findTheme('nord')!)
   expect(nord.border).toMatch(/^#[0-9a-f]{6}$/)
   expect(JSON.parse(updateHerdrSettings(undefined, findTheme('ram')!)).theme).toBe(HERDR_THEME)
+})
+
+test('the Herdr terminal config is valid and readable for every theme, and rewriting it twice changes nothing', () => {
+  for (const t of ALL_THEMES) {
+    const colors = toHerdrTuiColors(t)
+    expect(Object.keys(colors)).toHaveLength(19)
+    for (const hex of Object.values(colors)) expect(hex).toMatch(/^#[0-9a-f]{6}$/)
+    expect(contrast(colors.text!, colors.panel_bg!)).toBeGreaterThanOrEqual(4)
+    expect(contrast(colors.text!, colors.sidebar_bg!)).toBeGreaterThanOrEqual(3.5)
+    expect(contrast(colors.text!, colors.active_row_bg!)).toBeGreaterThanOrEqual(3.5)
+    const once = updateHerdrTuiConfig('onboarding = false\n', t)
+    expect(updateHerdrTuiConfig(once, t)).toBe(once)
+    expect(once).toContain('onboarding = false')
+  }
 })
