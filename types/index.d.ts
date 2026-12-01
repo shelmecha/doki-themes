@@ -20,6 +20,14 @@ export type DokiColors = {
   constant: string
   cls: string
   bool: string
+  /** Doki's own panel colors (Doki themes only): solid hex, alpha already laid over bg. Herdr uses them. */
+  sidebar?: string
+  frame?: string
+  popup?: string
+  button?: string
+  hover?: string
+  border?: string
+  input?: string
 }
 
 /** Where a theme comes from. Doki themes leave `source` off. termcn and VS Code slugs carry a "termcn-" or "vscode-" prefix. */

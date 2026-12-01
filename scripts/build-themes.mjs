@@ -38,6 +38,24 @@ const KEYS = {
   bool: 'symbolIcon.booleanForeground',
 }
 
+// Doki's own panel colors, for apps with panels (Herdr). Some carry alpha: those are laid over the background.
+const PANEL_KEYS = {
+  sidebar: 'sideBar.background',
+  frame: 'activityBar.background',
+  popup: 'editorSuggestWidget.background',
+  button: 'button.background',
+  hover: 'list.hoverBackground',
+  border: 'panel.border',
+  input: 'input.background',
+}
+
+/** `value` (#rrggbb or #rrggbbaa) as a solid color over `bg`. */
+function over(bg, value) {
+  const a = value.length >= 9 ? parseInt(value.slice(7, 9), 16) / 255 : 1
+  const ch = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
+  return '#' + [0, 1, 2].map(i => Math.round(ch(bg, i) * (1 - a) + ch(value, i) * a).toString(16).padStart(2, '0')).join('')
+}
+
 const slugify = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const pkg = JSON.parse(readFileSync(join(EXT, 'package.json'), 'utf8'))
@@ -50,6 +68,13 @@ const themes = pkg.contributes.themes.map(entry => {
       throw new Error(`${entry.path}: ${key} missing or not a hex color (${value})`)
     }
     picked[short] = value.slice(0, 7) // drop an 8-digit alpha suffix
+  }
+  for (const [short, key] of Object.entries(PANEL_KEYS)) {
+    const value = colors[key]
+    if (typeof value !== 'string' || !/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)) {
+      throw new Error(`${entry.path}: ${key} missing or not a hex color (${value})`)
+    }
+    picked[short] = over(picked.bg, value)
   }
   // The file basename is unique ("Ram", "Mai Dark"); the label repeats the series ("Re:Zero:  Ram").
   const name = basename(entry.path, '.theme.json')

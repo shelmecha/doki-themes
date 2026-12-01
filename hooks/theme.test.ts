@@ -444,8 +444,13 @@ test('Herdr gets every UI color, the 16 terminal colors and the matching appeara
     const file = JSON.parse(toHerdrTheme(t))
     expect(file.ansi).toHaveLength(16)
     expect(file.colors.chrome).toBe(colors.chrome)
+    // Doki themes: the panel colors are Doki's own (the VS Code theme's), not steps of the background.
+    expect(colors).toMatchObject({ chrome: t.colors.sidebar!.toLowerCase(), canvas: t.colors.frame!.toLowerCase(), border: t.colors.border!.toLowerCase(), hover: t.colors.hover!.toLowerCase(), input: t.colors.input!.toLowerCase(), popover: t.colors.popup!.toLowerCase(), raised: t.colors.button!.toLowerCase() })
     const next = JSON.parse(updateHerdrSettings('{"zoom":1,"colors":{"accent":"#000000"}}', t))
     expect(next).toMatchObject({ zoom: 1, theme: HERDR_THEME, appearance: t.dark ? 'dark' : 'light', colors })
   }
+  for (const t of THEMES.filter(x => !x.source)) for (const k of ['sidebar', 'frame', 'popup', 'button', 'hover', 'border', 'input'] as const) expect(t.colors[k]).toMatch(/^#[0-9a-f]{6}$/i)
+  const nord = toHerdrColors(findTheme('nord')!)
+  expect(nord.border).toMatch(/^#[0-9a-f]{6}$/)
   expect(JSON.parse(updateHerdrSettings(undefined, findTheme('ram')!)).theme).toBe(HERDR_THEME)
 })
