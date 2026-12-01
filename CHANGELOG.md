@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2026-11-01)
+## 0.2.11 (2026-12-02)
 
 - Herdr app support. When the Herdr app is installed (`%USERPROFILE%\.config\herdr-app` exists), each pick writes `themes\doki-theme-picker.json` and sets `theme`, `appearance` and `colors` in its `settings.json`. The colors cover the whole window (panels, sidebars, borders, terminals), also when a pick in Herdr's own theme menu overrides the theme name. settings.json is backed up to `backups\settings\herdr\` first. Tested (123 pass); the Herdr window recolor was checked in a window capture, and all 137 themes were checked against the Doki extension and the termcn registry.
 - Herdr panels use Doki's own colors. For the 88 Doki themes, Herdr's sidebars and bars, canvas, popovers, raised buttons, hover, borders and inputs come from the Doki VS Code theme (`sideBar.background`, `activityBar.background`, `editorSuggestWidget.background`, `button.background`, `list.hoverBackground`, `panel.border`, `input.background`; colors with alpha are laid over the background). termcn and VS Code themes keep the computed steps of the background.
