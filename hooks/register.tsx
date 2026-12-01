@@ -370,7 +370,16 @@ async function applyOutside($: EngineInterface, root: string, theme: DokiTheme):
       const toml = await readOr($, path)
       if (toml !== undefined) await backup($, root, 'herdrTuiConfig', 'config.toml', toml)
       await $.fs.write(path, updateHerdrTuiConfig(toml, theme))
-      notes.push('Herdr terminal theme')
+      // Herdr does not watch config.toml: ask the running server to read it again. No server, no harm.
+      let reloaded = false
+      try {
+        const exe = `${local}/Programs/herdr/herdr.exe`
+        const cli = local && (await $.fs.exists(exe)) ? exe : 'herdr'
+        reloaded = (await $.process.run([cli, 'server', 'reload-config'], { timeoutMs: HERDR_WAIT_MS })).exitCode === 0
+      } catch {
+        reloaded = false
+      }
+      notes.push(reloaded ? 'Herdr terminal theme' : 'Herdr terminal theme (shows at its next start)')
     }
   } catch (error) {
     notes.push(`Herdr terminal skipped (${String(error).slice(0, 80)})`)
@@ -398,6 +407,7 @@ async function applyOutside($: EngineInterface, root: string, theme: DokiTheme):
 /** Orca's CLI and the doki-orca-sync plugin folder, overridable by ORCA_CLI and DOKI_ORCA_SYNC_DIR. */
 const ORCA_CLI = 'D:/Apps/Orca/resources/bin/orca.exe'
 const ORCA_WAIT_MS = 1000
+const HERDR_WAIT_MS = 3000
 
 /**
  * Asks Orca to switch its terminal to the same-named theme: `orca plugin dev request <folder> apply`. It does

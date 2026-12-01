@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.13 (2026-12-02)
+
+- Herdr terminal: after each pick writes `config.toml`, the picker runs `herdr server reload-config`, so the open Herdr window changes at once. Herdr does not watch the file by itself. With no running server, the theme shows at Herdr's next start. Tested (125 pass).
+
 ## 0.2.12 (2026-12-02)
 
 - Herdr terminal support (`herdr.exe`, not the Herdr app). When `%APPDATA%\herdr` exists, each pick sets the `[theme]` (`name = "terminal"`) and `[theme.custom]` tables in `config.toml` from the theme's colors; every other line stays. config.toml is backed up to `backups\settings\herdr-terminal\` first. Tested for all 137 themes (valid colors, text readable on the panel, sidebar and active row, a second write changes nothing). Solarized and Solarized Light have the lowest text contrast (3.6 to 4.1), which is their own palette.

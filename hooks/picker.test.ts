@@ -517,6 +517,11 @@ test('a pick recolors Herdr: theme file and settings.json colors, settings backe
 test('a pick recolors the Herdr terminal: config.toml theme tables set, other lines kept, config backed up; no folder, nothing written', async ($, on) => {
   const { files } = world(on, { APPDATA: 'C:/roaming' })
   const dir = 'C:/roaming/herdr'
+  const ran: string[][] = []
+  on('process.run', async (_$, e) => {
+    ran.push([...e.argv])
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
   await $.session.start(START)
   const none = await $.command.run({ ...RUN, args: 'nord' })
   expect(none.text).not.toContain('Herdr terminal')
@@ -525,6 +530,9 @@ test('a pick recolors the Herdr terminal: config.toml theme tables set, other li
   files.set(`${dir}/config.toml`, old)
   const done = await $.command.run({ ...RUN, args: 'nakano nino' })
   expect(done.text).toContain('Herdr terminal theme')
+  expect(done.text).not.toContain('next start')
+  // The running Herdr server is asked to read the file again, after the write.
+  expect(ran.some(a => a.slice(1).join(' ') === 'server reload-config')).toBe(true)
   const toml = files.get(`${dir}/config.toml`)!
   const bg = findTheme('nakano-nino')!.colors.bg.toLowerCase()
   expect(toml).toContain('onboarding = false')
