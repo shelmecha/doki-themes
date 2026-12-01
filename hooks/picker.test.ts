@@ -76,7 +76,7 @@ function world(on: On, env: Record<string, string> = {}) {
     log.closed.push(e.id)
     return { value: undefined }
   })
-  on('ui.focus', async (_$, e) => {
+  on('ui.focus', { plugin: '*' }, async (_$, e) => {
     if (e.element) log.focused.push(e.element)
     return {}
   })
@@ -488,4 +488,28 @@ test('no Orca, or no plugin folder: nothing is run; a failing Orca never stops t
   const failed = await $.command.run({ ...RUN, args: 'senko' })
   expect(runs).toBe(1)
   expect(failed.text).toContain('Theme: Doki Senko')
+})
+
+test('a pick recolors Herdr: theme file and settings.json colors, settings backed up; no Herdr folder, nothing written', async ($, on) => {
+  const { files } = world(on)
+  const herdr = `${HOME}/.config/herdr-app`
+  await $.session.start(START)
+  const none = await $.command.run({ ...RUN, args: 'nord' })
+  expect(none.text).not.toContain('Herdr')
+  expect([...files.keys()].some(k => k.includes('herdr-app'))).toBe(false)
+
+  const old = JSON.stringify({ zoom: 1, theme: 'atom-one-dark' })
+  files.set(`${herdr}/settings.json`, old)
+  const done = await $.command.run({ ...RUN, args: 'nakano nino' })
+  expect(done.text).toContain('Herdr theme')
+  expect(done.text).not.toContain('Herdr skipped')
+  const bg = findTheme('nakano-nino')!.colors.bg.toLowerCase()
+  const settings = JSON.parse(files.get(`${herdr}/settings.json`)!)
+  expect(settings.zoom).toBe(1)
+  expect(settings.theme).toBe('doki-theme-picker')
+  expect(settings.colors.background.toLowerCase()).toBe(bg)
+  expect(JSON.parse(files.get(`${herdr}/themes/doki-theme-picker.json`)!).background.toLowerCase()).toBe(bg)
+  const copies = [...files.keys()].filter(k => k.startsWith(norm(`${HOME}/.claude/backups/settings/herdr/settings.json.`)))
+  expect(copies.length).toBe(1)
+  expect(files.get(copies[0]!)).toBe(old)
 })

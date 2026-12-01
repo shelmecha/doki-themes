@@ -317,6 +317,59 @@ export function toWarpTheme(theme: DokiTheme): string {
   ].join('\n')
 }
 
+// Herdr app (~/.config/herdr-app). Its theme menu pick beats settings.json "theme", so the picker also writes every
+// UI color to settings.json "colors": those apply on top of any theme, live, for terminals and panels alike.
+export const HERDR_THEME = 'doki-theme-picker'
+
+/** Every Herdr UI color by its theme name, from the same colors as the Windows Terminal scheme. */
+export function toHerdrColors(theme: DokiTheme): Record<string, string> {
+  const c = theme.colors
+  const s = toWtScheme(theme)
+  const lc = (hex: string) => hex.toLowerCase()
+  const step = (delta: number) => lc(lightness(c.bg, theme.dark ? delta : -delta))
+  const ansi = ['black', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan', 'white']
+  const colors: Record<string, string> = {
+    background: lc(c.bg),
+    surface: lc(c.bg),
+    canvas: lc(lightness(c.bg, -0.02)),
+    chrome: lc(c.widget),
+    popover: step(0.03),
+    raised: step(0.05),
+    hover: step(0.07),
+    selected: lc(c.selection),
+    border: step(0.1),
+    input: step(0.03),
+    foreground: lc(c.fg),
+    muted: lc(readableOn(c.bg, c.muted, ROLE_CONTRAST)),
+    dim: lc(readableOn(c.bg, c.subtle, SUBTLE_CONTRAST)),
+    accent: lc(c.accent),
+    accent_foreground: contrast(c.accent, '#ffffff') >= contrast(c.accent, '#000000') ? '#ffffff' : '#000000',
+    solid: lc(c.fg),
+    solid_foreground: lc(c.bg),
+    selection: lc(c.selection),
+  }
+  ansi.forEach((name, i) => {
+    colors[`ansi${i}`] = lc(s[name]!)
+    colors[`ansi${i + 8}`] = lc(s[`bright${name[0]!.toUpperCase()}${name.slice(1)}`]!)
+  })
+  return colors
+}
+
+/** A Herdr theme file (themes/<name>.json): the terminal colors, with the UI colors as overrides. */
+export function toHerdrTheme(theme: DokiTheme): string {
+  const colors = toHerdrColors(theme)
+  const ansi = Array.from({ length: 16 }, (_, i) => colors[`ansi${i}`])
+  const ui = Object.fromEntries(Object.entries(colors).filter(([k]) => !/^(ansi\d+|background|foreground|selection)$/.test(k)))
+  const file = { background: colors.background, foreground: colors.foreground, selection: colors.selection, cursor: theme.colors.cursor.toLowerCase(), ansi, colors: ui }
+  return JSON.stringify(file, null, 2) + '\n'
+}
+
+/** Herdr's settings.json with the theme, its appearance and every color set; other settings stay as they are. */
+export function updateHerdrSettings(text: string | undefined, theme: DokiTheme): string {
+  const settings = JSON.parse(text?.trim() ? text : '{}') as Record<string, unknown>
+  return JSON.stringify({ ...settings, theme: HERDR_THEME, appearance: theme.dark ? 'dark' : 'light', colors: toHerdrColors(theme) }, null, 2) + '\n'
+}
+
 export function toAccent(theme: DokiTheme): Accent {
   const c = theme.colors
   const ink = (hex: string, min = ROLE_CONTRAST) => inkFor(theme, hex, min)

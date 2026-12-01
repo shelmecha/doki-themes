@@ -3,6 +3,7 @@ import type { EngineInterface, Register, RenderElement, RenderNode } from 'claud
 
 import type { DokiTheme } from '../types'
 import {
+  HERDR_THEME,
   LIVE_PREFERENCE,
   LIVE_SLUG,
   findTheme,
@@ -17,10 +18,12 @@ import {
   swatchCells,
   toAccent,
   toClaudeTheme,
+  toHerdrTheme,
   toLiveTheme,
   toWarpTheme,
   toWtScheme,
   updateClaudeSettings,
+  updateHerdrSettings,
   updateStatusLineTheme,
   updateWtSettings,
   nextWarpFile,
@@ -189,6 +192,7 @@ const BACKUP_SECTIONS = {
   claudeSettings: 'settings/claude',
   wtSettings: 'settings/windows-terminal',
   warpTheme: 'settings/warp',
+  herdrSettings: 'settings/herdr',
   theme: 'themes',
 } as const
 type BackupSection = keyof typeof BACKUP_SECTIONS
@@ -337,6 +341,22 @@ async function applyOutside($: EngineInterface, root: string, theme: DokiTheme):
     }
   } catch (error) {
     notes.push(`Warp skipped (${String(error).slice(0, 80)})`)
+  }
+
+  // 3d. Herdr app: written only when its folder is there. Herdr applies both files live. The colors in
+  // settings.json change the whole window, also when a pick in Herdr's own theme menu overrides the theme name.
+  try {
+    const herdr = `${root}/.config/herdr-app`
+    if (await $.fs.exists(herdr)) {
+      const settings = await readOr($, `${herdr}/settings.json`)
+      const next = updateHerdrSettings(settings, theme)
+      await $.fs.write(`${herdr}/themes/${HERDR_THEME}.json`, toHerdrTheme(theme))
+      if (settings !== undefined) await backup($, root, 'herdrSettings', 'settings.json', settings)
+      await $.fs.write(`${herdr}/settings.json`, next)
+      notes.push('Herdr theme')
+    }
+  } catch (error) {
+    notes.push(`Herdr skipped (${String(error).slice(0, 80)})`)
   }
 
   // 3c. Orca: asks the doki-orca-sync dev plugin for the same theme. Skipped unless Orca and the plugin folder are there.

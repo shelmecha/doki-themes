@@ -27,6 +27,10 @@ import {
   toLiveTheme,
   toTermcnTheme,
   toWarpTheme,
+  toHerdrColors,
+  toHerdrTheme,
+  updateHerdrSettings,
+  HERDR_THEME,
   nextWarpFile,
   updateWarpSettings,
   WARP_FILES,
@@ -426,4 +430,22 @@ test('the Warp theme is named after the pick and has the 16 terminal colors of t
     expect(yaml).toContain(`    white: '${wt.brightWhite}'`)
     expect(yaml.match(/^ {4}\w+: '#[0-9A-F]{6}'$/gm)).toHaveLength(16)
   }
+})
+
+test('Herdr gets every UI color, the 16 terminal colors and the matching appearance; other settings stay', () => {
+  for (const t of [findTheme('ram')!, findTheme('emilia light')!]) {
+    const colors = toHerdrColors(t)
+    const wt = toWtScheme(t)
+    expect(Object.keys(colors)).toHaveLength(34)
+    for (const hex of Object.values(colors)) expect(hex).toMatch(/^#[0-9a-f]{6}$/)
+    expect(colors.background).toBe(wt.background!.toLowerCase())
+    expect(colors.ansi5).toBe(wt.purple!.toLowerCase())
+    expect(colors.ansi15).toBe(wt.brightWhite!.toLowerCase())
+    const file = JSON.parse(toHerdrTheme(t))
+    expect(file.ansi).toHaveLength(16)
+    expect(file.colors.chrome).toBe(colors.chrome)
+    const next = JSON.parse(updateHerdrSettings('{"zoom":1,"colors":{"accent":"#000000"}}', t))
+    expect(next).toMatchObject({ zoom: 1, theme: HERDR_THEME, appearance: t.dark ? 'dark' : 'light', colors })
+  }
+  expect(JSON.parse(updateHerdrSettings(undefined, findTheme('ram')!)).theme).toBe(HERDR_THEME)
 })
